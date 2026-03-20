@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evaluación de Proveedores - RSC</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: linear-gradient(160deg, #0C1222 0%, #1A1F35 40%, #0F172A 100%); color: #E2E8F0; min-height: 100vh; }
+    ::placeholder { color: #6B7280 !important; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 99px; }
+    @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.4s ease; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef } = React;
+
+    const FORMSPREE_URL = "https://formspree.io/f/mdawjern";
+
+    const CATEGORIAS = [
+      { id:"calidad", nombre:"Calidad", icon:"◆", color:"#059669", gradient:"linear-gradient(135deg, #065F46, #059669)",
+        preguntas: [
+          { id:"cal1", texto:"¿Dispone su empresa de un sistema de gestión de calidad certificado (ISO 9001 o equivalente)?", requiereDoc:true, docLabel:"Certificado ISO 9001" },
+          { id:"cal2", texto:"¿Existe un procedimiento documentado de control de calidad del producto/servicio?", requiereDoc:true, docLabel:"Procedimiento de control" },
+          { id:"cal3", texto:"¿Registra y analiza las no conformidades y reclamaciones de clientes?", requiereDoc:true, docLabel:"Registro de no conformidades" },
+          { id:"cal4", texto:"¿Realiza auditorías internas de calidad de forma periódica?", requiereDoc:true, docLabel:"Plan/informe de auditorías" },
+          { id:"cal5", texto:"¿Dispone de un plan de mejora continua documentado?", requiereDoc:true, docLabel:"Plan de mejora continua" },
+          { id:"cal6", texto:"¿Tiene indicadores (KPIs) definidos para medir el desempeño en calidad?", requiereDoc:false },
+        ]},
+      { id:"medioambiente", nombre:"Medioambiente", icon:"●", color:"#0D9488", gradient:"linear-gradient(135deg, #134E4A, #0D9488)",
+        preguntas: [
+          { id:"ma1", texto:"¿Dispone su empresa de un sistema de gestión ambiental certificado (ISO 14001 o equivalente)?", requiereDoc:true, docLabel:"Certificado ISO 14001" },
+          { id:"ma2", texto:"¿Tiene una política medioambiental documentada y comunicada?", requiereDoc:true, docLabel:"Política medioambiental" },
+          { id:"ma3", texto:"¿Realiza un seguimiento de su huella de carbono / emisiones de CO₂?", requiereDoc:true, docLabel:"Informe de emisiones" },
+          { id:"ma4", texto:"¿Dispone de un plan de gestión de residuos (reducción, reciclaje, eliminación)?", requiereDoc:true, docLabel:"Plan de gestión de residuos" },
+          { id:"ma5", texto:"¿Tiene objetivos medioambientales medibles y con plazos definidos?", requiereDoc:false },
+          { id:"ma6", texto:"¿Cumple con toda la legislación medioambiental vigente aplicable a su actividad?", requiereDoc:true, docLabel:"Declaración de conformidad" },
+        ]},
+      { id:"etica", nombre:"Ética", icon:"▲", color:"#6366F1", gradient:"linear-gradient(135deg, #312E81, #6366F1)",
+        preguntas: [
+          { id:"et1", texto:"¿Dispone su empresa de un código ético / código de conducta?", requiereDoc:true, docLabel:"Código ético" },
+          { id:"et2", texto:"¿Tiene una política anticorrupción y antisoborno documentada?", requiereDoc:true, docLabel:"Política anticorrupción" },
+          { id:"et3", texto:"¿Dispone de un canal de denuncias (whistleblowing) accesible para empleados y terceros?", requiereDoc:true, docLabel:"Protocolo canal de denuncias" },
+          { id:"et4", texto:"¿Realiza formación periódica en ética y cumplimiento normativo para sus empleados?", requiereDoc:true, docLabel:"Plan de formación" },
+          { id:"et5", texto:"¿Cumple con la normativa de protección de datos (RGPD/LOPDGDD)?", requiereDoc:true, docLabel:"Política de privacidad" },
+          { id:"et6", texto:"¿Ha sido sancionada o investigada por prácticas anticompetitivas en los últimos 3 años?", requiereDoc:false },
+        ]},
+      { id:"igualdad", nombre:"Igualdad", icon:"◇", color:"#C026D3", gradient:"linear-gradient(135deg, #701A75, #C026D3)",
+        preguntas: [
+          { id:"ig1", texto:"¿Dispone su empresa de un Plan de Igualdad registrado?", requiereDoc:true, docLabel:"Plan de Igualdad" },
+          { id:"ig2", texto:"¿Tiene medidas de conciliación de la vida laboral y familiar documentadas?", requiereDoc:true, docLabel:"Protocolo de conciliación" },
+          { id:"ig3", texto:"¿Realiza un seguimiento de la brecha salarial de género?", requiereDoc:true, docLabel:"Registro retributivo" },
+          { id:"ig4", texto:"¿Dispone de un protocolo de prevención del acoso sexual y por razón de sexo?", requiereDoc:true, docLabel:"Protocolo de acoso" },
+          { id:"ig5", texto:"¿Promueve la diversidad e inclusión en los procesos de selección?", requiereDoc:false },
+          { id:"ig6", texto:"¿Tiene una comisión o persona responsable de igualdad?", requiereDoc:false },
+        ]},
+      { id:"prl", nombre:"Prevención de Riesgos Laborales", icon:"■", color:"#EA580C", gradient:"linear-gradient(135deg, #7C2D12, #EA580C)",
+        preguntas: [
+          { id:"prl1", texto:"¿Dispone de un Plan de Prevención de Riesgos Laborales actualizado?", requiereDoc:true, docLabel:"Plan de PRL" },
+          { id:"prl2", texto:"¿Tiene las evaluaciones de riesgos de todos los puestos de trabajo?", requiereDoc:true, docLabel:"Evaluación de riesgos" },
+          { id:"prl3", texto:"¿Realiza formación en PRL a todos los trabajadores de forma periódica?", requiereDoc:true, docLabel:"Registros de formación PRL" },
+          { id:"prl4", texto:"¿Dispone de un registro de accidentes laborales e índices de siniestralidad?", requiereDoc:true, docLabel:"Registro de accidentes" },
+          { id:"prl5", texto:"¿Tiene certificación ISO 45001 (o equivalente OHSAS 18001)?", requiereDoc:true, docLabel:"Certificado ISO 45001" },
+          { id:"prl6", texto:"¿Realiza vigilancia de la salud (reconocimientos médicos) a sus empleados?", requiereDoc:false },
+        ]},
+    ];
+
+    const TOTAL_PREGUNTAS = CATEGORIAS.reduce((s, c) => s + c.preguntas.length, 0);
+
+    function ProgressRing({ percentage, color, size = 80, strokeWidth = 6 }) {
+      const r = (size - strokeWidth) / 2;
+      const circ = 2 * Math.PI * r;
+      const off = circ - (percentage / 100) * circ;
+      return (
+        <svg width={size} height={size}>
+          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={strokeWidth} />
+          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={strokeWidth}
+            strokeDasharray={circ} strokeDashoffset={off} strokeLinecap="round"
+            transform={`rotate(-90 ${size/2} ${size/2})`}
+            style={{ transition: "stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1)" }} />
+          <text x={size/2} y={size/2} textAnchor="middle" dominantBaseline="central"
+            style={{ fontSize: size*0.22, fontWeight: 800, fill: "#F1F5F9", fontFamily: "'Space Mono', monospace" }}>
+            {Math.round(percentage)}%
+          </text>
+        </svg>
+      );
+    }
+
+    function QuestionCard({ pregunta, respuesta, onResponder, onComentario, categoria, index }) {
+      const isAnswered = respuesta?.valor !== undefined;
+      const fileInputRef = useRef(null);
+      const [fileName, setFileName] = useState(null);
+      return (
+        <div className="fade-in" style={{
+          background: isAnswered ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.02)",
+          borderRadius: 14, padding: "20px 22px", marginBottom: 10,
+          border: `1.5px solid ${isAnswered ? categoria.color + "33" : "rgba(255,255,255,0.05)"}`,
+          transition: "all 0.3s ease",
+        }}>
+          <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+            <div style={{ width:28, height:28, borderRadius:8, display:"flex", alignItems:"center", justifyContent:"center", background:"rgba(255,255,255,0.05)", color:"#64748B", fontSize:12, fontWeight:700, flexShrink:0 }}>{index+1}</div>
+            <div style={{ flex:1 }}>
+              <p style={{ margin:"0 0 14px", fontSize:14, color:"#E2E8F0", lineHeight:1.6 }}>{pregunta.texto}</p>
+              <div style={{ display:"flex", gap:8, marginBottom: pregunta.requiereDoc ? 14 : 0, flexWrap:"wrap" }}>
+                {["Sí","No"].map(opt => {
+                  const sel = respuesta?.valor === opt;
+                  const isSi = opt === "Sí";
+                  return (
+                    <button key={opt} onClick={() => onResponder(pregunta.id, opt)} style={{
+                      padding:"9px 30px", borderRadius:8, cursor:"pointer", fontWeight:700, fontSize:13,
+                      fontFamily:"'DM Sans', sans-serif", transition:"all 0.2s",
+                      border: sel ? "none" : "1.5px solid rgba(255,255,255,0.1)",
+                      background: sel ? (isSi ? "#059669" : "#EF4444") : "transparent",
+                      color: sel ? "#fff" : "#94A3B8",
+                    }}>{isSi ? "✓ " : "✕ "}{opt}</button>
+                  );
+                })}
+                <button onClick={() => onResponder(pregunta.id, "N/A")} style={{
+                  padding:"9px 18px", borderRadius:8, cursor:"pointer", fontWeight:600, fontSize:12,
+                  fontFamily:"'DM Sans', sans-serif", transition:"all 0.2s",
+                  border: respuesta?.valor==="N/A" ? "none" : "1.5px solid rgba(255,255,255,0.06)",
+                  background: respuesta?.valor==="N/A" ? "#6B7280" : "transparent",
+                  color: respuesta?.valor==="N/A" ? "#fff" : "#6B7280",
+                }}>N/A</button>
+              </div>
+              {pregunta.requiereDoc && (
+                <div onClick={() => fileInputRef.current?.click()} style={{
+                  display:"flex", alignItems:"center", gap:10, padding:"10px 16px", cursor:"pointer",
+                  background: fileName ? "rgba(5,150,105,0.08)" : "rgba(255,255,255,0.03)",
+                  borderRadius:10, border:`1.5px dashed ${fileName ? "#05966655" : "rgba(255,255,255,0.1)"}`, transition:"all 0.2s",
+                }}>
+                  <span style={{ fontSize:18 }}>{fileName ? "✅" : "📎"}</span>
+                  <div>
+                    <div style={{ fontSize:12, fontWeight:600, color: fileName ? "#34D399" : "#94A3B8" }}>{fileName || pregunta.docLabel}</div>
+                    <div style={{ fontSize:11, color:"#4B5563" }}>{fileName ? "Archivo adjunto" : "Clic para adjuntar (PDF, DOCX, XLSX)"}</div>
+                  </div>
+                  <input ref={fileInputRef} type="file" accept=".pdf,.docx,.xlsx,.doc,.xls" style={{ display:"none" }}
+                    onChange={e => { if (e.target.files[0]) setFileName(e.target.files[0].name); }} />
+                </div>
+              )}
+              {isAnswered && (
+                <textarea placeholder="Comentarios / observaciones adicionales..."
+                  value={respuesta?.comentario || ""} onChange={e => onComentario(pregunta.id, e.target.value)} rows={2}
+                  style={{ width:"100%", marginTop:12, padding:"10px 14px", borderRadius:10, fontSize:13,
+                    border:"1.5px solid rgba(255,255,255,0.08)", background:"rgba(255,255,255,0.03)",
+                    color:"#CBD5E1", fontFamily:"'DM Sans', sans-serif", resize:"vertical",
+                    outline:"none", boxSizing:"border-box", transition:"border-color 0.2s" }}
+                  onFocus={e => e.target.style.borderColor = categoria.color+"66"}
+                  onBlur={e  => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
+              )}
+            </div>
+            <div style={{
+              width:30, height:30, borderRadius:99, display:"flex", alignItems:"center", justifyContent:"center",
+              background: !isAnswered ? "rgba(255,255,255,0.04)" : respuesta?.valor==="Sí" ? "#059669" : respuesta?.valor==="No" ? "#EF4444" : "#6B7280",
+              fontSize:14, color:"#fff", flexShrink:0, transition:"all 0.3s",
+              boxShadow: isAnswered ? `0 0 12px ${respuesta?.valor==="Sí"?"#05966933":respuesta?.valor==="No"?"#EF444433":"#6B728033"}` : "none",
+            }}>{!isAnswered?"":respuesta?.valor==="Sí"?"✓":respuesta?.valor==="No"?"✕":"—"}</div>
+          </div>
+        </div>
+      );
+    }
+
+    function DashboardView({ submissions }) {
+      if (submissions.length === 0) return (
+        <div style={{ textAlign:"center", padding:"80px 20px", background:"rgba(255,255,255,0.03)", borderRadius:20, border:"1px solid rgba(255,255,255,0.06)" }}>
+          <div style={{ fontSize:56, marginBottom:16 }}>📊</div>
+          <h3 style={{ color:"#94A3B8", fontWeight:600, margin:"0 0 8px" }}>Sin respuestas todavía</h3>
+          <p style={{ color:"#64748B", fontSize:14 }}>Las evaluaciones aparecerán aquí al recibir respuestas</p>
+        </div>
+      );
+      const exportCSV = () => {
+        const headers = ["Fecha","Proveedor","CIF",...CATEGORIAS.map(c=>c.nombre+" (%)"),"Global (%)","Nivel"];
+        const rows = submissions.map(sub => [sub.fecha,sub.proveedor,sub.cif,...CATEGORIAS.map(c=>Math.round(sub.scorePorCategoria[c.id])),Math.round(sub.scoreGlobal),sub.scoreGlobal>=85?"Excelente":sub.scoreGlobal>=65?"Bueno":sub.scoreGlobal>=45?"Mejorable":"Deficiente"]);
+        const csv = "\uFEFF"+[headers,...rows].map(r=>r.map(v=>`"${v}"`).join(";")).join("\n");
+        const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
+        const a = document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="evaluacion_proveedores_PowerBI.csv"; a.click();
+      };
+      return (
+        <div className="fade-in">
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(180px, 1fr))", gap:12, marginBottom:24 }}>
+            {[
+              {label:"Respuestas", value:submissions.length, color:"#6366F1"},
+              {label:"Puntuación media", value:(submissions.reduce((s,sub)=>s+sub.scoreGlobal,0)/submissions.length).toFixed(1)+"%", color:"#22C55E"},
+              {label:"Mejor proveedor", value:submissions.reduce((b,s)=>s.scoreGlobal>b.score?{name:s.proveedor,score:s.scoreGlobal}:b,{name:"",score:0}).name, color:"#F59E0B", small:true},
+            ].map((kpi,i)=>(
+              <div key={i} style={{ background:"rgba(255,255,255,0.04)", borderRadius:16, padding:"22px 18px", border:"1px solid rgba(255,255,255,0.06)", textAlign:"center" }}>
+                <div style={{ fontSize:10, color:"#64748B", letterSpacing:2, marginBottom:8, textTransform:"uppercase" }}>{kpi.label}</div>
+                <div style={{ fontSize:kpi.small?16:28, fontWeight:800, color:kpi.color, fontFamily:kpi.small?"'DM Sans'":"'Space Mono', monospace" }}>{kpi.value}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:20, padding:28, border:"1px solid rgba(255,255,255,0.06)", marginBottom:20, overflowX:"auto" }}>
+            <h3 style={{ fontSize:12, color:"#94A3B8", fontWeight:600, margin:"0 0 18px", letterSpacing:2, textTransform:"uppercase" }}>Ranking de Proveedores</h3>
+            <table style={{ width:"100%", borderCollapse:"separate", borderSpacing:"0 6px", fontSize:13 }}>
+              <thead>
+                <tr style={{ color:"#64748B", fontSize:10, letterSpacing:1.5, textTransform:"uppercase" }}>
+                  <th style={{ padding:"8px 10px", textAlign:"left" }}>#</th>
+                  <th style={{ padding:"8px 10px", textAlign:"left" }}>Proveedor</th>
+                  <th style={{ padding:"8px 10px", textAlign:"left" }}>CIF</th>
+                  {CATEGORIAS.map(c=><th key={c.id} style={{ padding:"8px 8px", textAlign:"center" }}>{c.nombre.substring(0,6)}</th>)}
+                  <th style={{ padding:"8px 10px", textAlign:"center" }}>Global</th>
+                  <th style={{ padding:"8px 10px", textAlign:"center" }}>Nivel</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...submissions].sort((a,b)=>b.scoreGlobal-a.scoreGlobal).map((sub,idx)=>(
+                  <tr key={idx} style={{ background:idx%2===0?"rgba(255,255,255,0.02)":"transparent" }}>
+                    <td style={{ padding:12, fontWeight:700, color:idx===0?"#F59E0B":"#94A3B8", borderRadius:"8px 0 0 8px" }}>{idx===0?"🥇":idx===1?"🥈":idx===2?"🥉":idx+1}</td>
+                    <td style={{ padding:12, fontWeight:600, color:"#F1F5F9" }}>{sub.proveedor}</td>
+                    <td style={{ padding:12, color:"#94A3B8", fontSize:12 }}>{sub.cif}</td>
+                    {CATEGORIAS.map(c=>{const pct=sub.scorePorCategoria[c.id];return(
+                      <td key={c.id} style={{ padding:12, textAlign:"center" }}>
+                        <span style={{ display:"inline-block", padding:"3px 10px", borderRadius:99, fontSize:12, fontWeight:700, background:pct>=70?"#05966922":pct>=40?"#F59E0B22":"#EF444422", color:pct>=70?"#059669":pct>=40?"#F59E0B":"#EF4444" }}>{Math.round(pct)}%</span>
+                      </td>
+                    );})}
+                    <td style={{ padding:12, textAlign:"center" }}>
+                      <span style={{ fontSize:18, fontWeight:800, fontFamily:"'Space Mono', monospace", color:sub.scoreGlobal>=70?"#059669":sub.scoreGlobal>=40?"#F59E0B":"#EF4444" }}>{Math.round(sub.scoreGlobal)}%</span>
+                    </td>
+                    <td style={{ padding:12, textAlign:"center", borderRadius:"0 8px 8px 0" }}>
+                      <span style={{ padding:"4px 12px", borderRadius:99, fontSize:11, fontWeight:700, background:sub.scoreGlobal>=85?"#05966933":sub.scoreGlobal>=65?"#3B82F633":sub.scoreGlobal>=45?"#F59E0B33":"#EF444433", color:sub.scoreGlobal>=85?"#34D399":sub.scoreGlobal>=65?"#60A5FA":sub.scoreGlobal>=45?"#FBBF24":"#F87171" }}>
+                        {sub.scoreGlobal>=85?"★ Excelente":sub.scoreGlobal>=65?"Bueno":sub.scoreGlobal>=45?"Mejorable":"Deficiente"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:20, padding:28, border:"1px solid rgba(255,255,255,0.06)", marginBottom:20 }}>
+            <h3 style={{ fontSize:12, color:"#94A3B8", fontWeight:600, margin:"0 0 20px", letterSpacing:2, textTransform:"uppercase" }}>Media por Categoría</h3>
+            {CATEGORIAS.map(cat=>{const avg=submissions.reduce((s,sub)=>s+sub.scorePorCategoria[cat.id],0)/submissions.length;return(
+              <div key={cat.id} style={{ marginBottom:18 }}>
+                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
+                  <span style={{ fontSize:13, fontWeight:600, color:"#CBD5E1" }}>{cat.icon} {cat.nombre}</span>
+                  <span style={{ fontSize:13, fontWeight:700, color:cat.color, fontFamily:"'Space Mono', monospace" }}>{Math.round(avg)}%</span>
+                </div>
+                <div style={{ height:14, background:"rgba(255,255,255,0.05)", borderRadius:99, overflow:"hidden" }}>
+                  <div style={{ width:`${avg}%`, height:"100%", borderRadius:99, background:`linear-gradient(90deg, ${cat.color}88, ${cat.color})`, transition:"width 0.8s cubic-bezier(0.4,0,0.2,1)" }} />
+                </div>
+              </div>
+            );})}
+          </div>
+          <div style={{ textAlign:"center" }}>
+            <button onClick={exportCSV} style={{ padding:"14px 36px", border:"none", borderRadius:12, cursor:"pointer", background:"linear-gradient(135deg, #059669, #0D9488)", color:"#fff", fontWeight:700, fontSize:14, fontFamily:"'DM Sans', sans-serif", boxShadow:"0 8px 30px rgba(5,150,105,0.3)" }}>⬇ Exportar CSV para Power BI</button>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [mode, setMode] = useState("proveedor");
+      const [catActiva, setCatActiva] = useState("calidad");
+      const [respuestas, setRespuestas] = useState({});
+      const [datos, setDatos] = useState({ nombre:"", cif:"", contacto:"", email:"" });
+      const [submissions, setSubmissions] = useState([]);
+      const [submitted, setSubmitted] = useState(false);
+      const [showConfirm, setShowConfirm] = useState(false);
+      const [enviando, setEnviando] = useState(false);
+      const [toast, setToast] = useState(null);
+
+      const showToast = (msg, type="success") => { setToast({msg,type}); setTimeout(()=>setToast(null),4000); };
+      const responder = (pid, val) => setRespuestas(p => ({...p, [pid]: {...p[pid], valor:val}}));
+      const comentar  = (pid, c)   => setRespuestas(p => ({...p, [pid]: {...p[pid], comentario:c}}));
+
+      const contestadas = Object.values(respuestas).filter(r => r.valor !== undefined).length;
+      const progreso = (contestadas / TOTAL_PREGUNTAS) * 100;
+
+      const calcScore = (resp) => {
+        const porCat = {};
+        CATEGORIAS.forEach(cat => {
+          const si  = cat.preguntas.filter(p => resp[p.id]?.valor === "Sí").length;
+          const na  = cat.preguntas.filter(p => resp[p.id]?.valor === "N/A").length;
+          const apl = cat.preguntas.length - na;
+          porCat[cat.id] = apl > 0 ? (si / apl) * 100 : 0;
+        });
+        const global = Object.values(porCat).reduce((s,v)=>s+v,0) / CATEGORIAS.length;
+        return { scorePorCategoria: porCat, scoreGlobal: global };
+      };
+
+      const enviar = async () => {
+        setEnviando(true);
+        const { scorePorCategoria, scoreGlobal } = calcScore(respuestas);
+
+        // Construir payload legible para Formspree / email
+        const payload = {
+          "Empresa":           datos.nombre,
+          "CIF":               datos.cif,
+          "Contacto":          datos.contacto,
+          "Email proveedor":   datos.email,
+          "Fecha":             new Date().toLocaleDateString("es-ES"),
+          "Puntuación Global": Math.round(scoreGlobal) + "%",
+          "Nivel RSC":         scoreGlobal>=85?"Excelente":scoreGlobal>=65?"Bueno":scoreGlobal>=45?"Mejorable":"Deficiente",
+          "---": "--- DETALLE POR CATEGORÍA ---",
+        };
+
+        CATEGORIAS.forEach(cat => {
+          payload[`[${cat.nombre}] Puntuación`] = Math.round(scorePorCategoria[cat.id]) + "%";
+          cat.preguntas.forEach((p, i) => {
+            const r = respuestas[p.id];
+            payload[`[${cat.nombre}] P${i+1}`] = (r?.valor || "Sin responder");
+            if (r?.comentario) payload[`[${cat.nombre}] P${i+1} - Comentario`] = r.comentario;
+          });
+        });
+
+        try {
+          const res = await fetch(FORMSPREE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (res.ok) {
+            setSubmissions(prev => [...prev, {
+              fecha: new Date().toLocaleDateString("es-ES"),
+              proveedor: datos.nombre, cif: datos.cif,
+              contacto: datos.contacto, email: datos.email,
+              respuestas: {...respuestas}, scorePorCategoria, scoreGlobal,
+            }]);
+            setSubmitted(true);
+            showToast("✅ Evaluación enviada correctamente");
+          } else {
+            showToast("❌ Error al enviar. Inténtalo de nuevo.", "error");
+          }
+        } catch(err) {
+          showToast("❌ Sin conexión. Revisa tu internet.", "error");
+        }
+        setShowConfirm(false);
+        setEnviando(false);
+      };
+
+      const handleSubmit = () => {
+        if (!datos.nombre.trim() || !datos.cif.trim()) { showToast("Completa el nombre y CIF", "error"); return; }
+        if (contestadas < TOTAL_PREGUNTAS) { setShowConfirm(true); return; }
+        enviar();
+      };
+
+      const resetForm = () => {
+        setRespuestas({}); setDatos({nombre:"",cif:"",contacto:"",email:""});
+        setSubmitted(false); setCatActiva("calidad");
+      };
+
+      const catActual = CATEGORIAS.find(c => c.id === catActiva);
+      const catIdx    = CATEGORIAS.findIndex(c => c.id === catActiva);
+
+      const inputSt = {
+        width:"100%", padding:"12px 16px", border:"2px solid rgba(255,255,255,0.1)", borderRadius:10,
+        fontSize:14, fontFamily:"'DM Sans', sans-serif", outline:"none",
+        background:"rgba(255,255,255,0.05)", color:"#F1F5F9", boxSizing:"border-box",
+        transition:"border-color 0.2s, box-shadow 0.2s",
+      };
+
+      return (
+        <div style={{ padding:"20px 16px", maxWidth:960, margin:"0 auto" }}>
+
+          {toast && (
+            <div style={{ position:"fixed", top:24, right:24, zIndex:999, padding:"14px 24px", borderRadius:12, fontWeight:600, fontSize:14,
+              animation:"slideIn 0.3s ease",
+              background: toast.type==="error"?"#FEE2E2":"#D1FAE5",
+              color: toast.type==="error"?"#991B1B":"#065F46",
+              boxShadow:"0 10px 40px rgba(0,0,0,0.3)" }}>
+              {toast.msg}
+            </div>
+          )}
+
+          {showConfirm && (
+            <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.7)", zIndex:1000, display:"flex", alignItems:"center", justifyContent:"center" }}>
+              <div style={{ background:"#1E293B", borderRadius:20, padding:32, maxWidth:420, border:"1px solid rgba(255,255,255,0.1)" }}>
+                <h3 style={{ margin:"0 0 12px", color:"#F59E0B" }}>⚠ Formulario incompleto</h3>
+                <p style={{ color:"#94A3B8", fontSize:14, lineHeight:1.6 }}>
+                  Has contestado {contestadas} de {TOTAL_PREGUNTAS} preguntas. ¿Deseas enviar de todas formas?
+                </p>
+                <div style={{ display:"flex", gap:10, marginTop:20 }}>
+                  <button onClick={()=>setShowConfirm(false)} style={{ flex:1, padding:12, borderRadius:10, cursor:"pointer", fontWeight:600, border:"1px solid rgba(255,255,255,0.1)", background:"transparent", color:"#94A3B8", fontFamily:"'DM Sans'" }}>Volver</button>
+                  <button onClick={enviar} disabled={enviando} style={{ flex:1, padding:12, borderRadius:10, cursor:"pointer", fontWeight:700, border:"none", background:"#6366F1", color:"#fff", fontFamily:"'DM Sans'", opacity:enviando?0.6:1 }}>
+                    {enviando?"Enviando...":"Enviar así"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Header */}
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:14, marginBottom:24 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+              <div style={{ width:44, height:44, borderRadius:12, display:"flex", alignItems:"center", justifyContent:"center", background:"linear-gradient(135deg, #6366F1, #8B5CF6)", fontSize:22 }}>📋</div>
+              <div>
+                <h1 style={{ fontFamily:"'Space Mono', monospace", fontSize:22, fontWeight:700, margin:0, letterSpacing:-0.5, color:"#F1F5F9" }}>EVALUACIÓN DE PROVEEDORES</h1>
+                <p style={{ margin:"2px 0 0", fontSize:11, color:"#64748B", letterSpacing:2 }}>CUESTIONARIO RSC · {TOTAL_PREGUNTAS} PREGUNTAS · 5 CATEGORÍAS</p>
+              </div>
+            </div>
+            <div style={{ display:"flex", gap:6, background:"rgba(255,255,255,0.04)", borderRadius:12, padding:4 }}>
+              {[{id:"proveedor",label:"📝 Formulario"},{id:"empresa",label:"📊 Dashboard"}].map(v=>(
+                <button key={v.id} onClick={()=>setMode(v.id)} style={{
+                  padding:"10px 18px", border:"none", borderRadius:10, cursor:"pointer",
+                  fontFamily:"'DM Sans'", fontWeight:600, fontSize:12,
+                  background:mode===v.id?"linear-gradient(135deg, #6366F1, #8B5CF6)":"transparent",
+                  color:mode===v.id?"#fff":"#64748B", transition:"all 0.2s" }}>
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {mode === "empresa" ? <DashboardView submissions={submissions} /> :
+           submitted ? (
+            <div className="fade-in" style={{ textAlign:"center", padding:"60px 28px", background:"rgba(255,255,255,0.04)", borderRadius:24, border:"1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ fontSize:64, marginBottom:20 }}>✅</div>
+              <h2 style={{ fontFamily:"'Space Mono', monospace", fontSize:24, color:"#34D399", margin:"0 0 12px" }}>¡Evaluación enviada!</h2>
+              <p style={{ color:"#94A3B8", fontSize:15, lineHeight:1.6, maxWidth:480, margin:"0 auto 8px" }}>
+                Gracias <strong style={{ color:"#F1F5F9" }}>{datos.nombre}</strong>. Su evaluación ha sido registrada correctamente.
+              </p>
+              <p style={{ color:"#64748B", fontSize:13 }}>
+                Puntuación global: <strong style={{ color:calcScore(respuestas).scoreGlobal>=70?"#34D399":"#F59E0B", fontSize:20, fontFamily:"'Space Mono', monospace" }}>{Math.round(calcScore(respuestas).scoreGlobal)}%</strong>
+              </p>
+              <div style={{ display:"flex", gap:10, justifyContent:"center", marginTop:28 }}>
+                <button onClick={resetForm} style={{ padding:"12px 28px", borderRadius:10, cursor:"pointer", fontWeight:700, fontSize:13, border:"none", background:"#6366F1", color:"#fff", fontFamily:"'DM Sans'" }}>Nueva evaluación</button>
+                <button onClick={()=>setMode("empresa")} style={{ padding:"12px 28px", borderRadius:10, cursor:"pointer", fontWeight:600, fontSize:13, border:"1.5px solid rgba(255,255,255,0.1)", background:"transparent", color:"#94A3B8", fontFamily:"'DM Sans'" }}>Ver Dashboard</button>
+              </div>
+            </div>
+          ) : (
+            <div className="fade-in">
+              {/* Progress */}
+              <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:16, padding:"18px 22px", border:"1px solid rgba(255,255,255,0.06)", marginBottom:16, display:"flex", alignItems:"center", gap:18 }}>
+                <ProgressRing percentage={progreso} color="#6366F1" size={64} strokeWidth={5} />
+                <div style={{ flex:1 }}>
+                  <div style={{ fontSize:13, fontWeight:600, color:"#CBD5E1", marginBottom:6 }}>Progreso: {contestadas} / {TOTAL_PREGUNTAS} preguntas</div>
+                  <div style={{ height:8, background:"rgba(255,255,255,0.06)", borderRadius:99, overflow:"hidden" }}>
+                    <div style={{ width:`${progreso}%`, height:"100%", borderRadius:99, background:"linear-gradient(90deg, #6366F1, #8B5CF6)", transition:"width 0.5s cubic-bezier(0.4,0,0.2,1)" }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Datos empresa */}
+              <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:20, padding:24, border:"1px solid rgba(255,255,255,0.06)", marginBottom:16 }}>
+                <h3 style={{ fontSize:12, color:"#94A3B8", fontWeight:600, margin:"0 0 16px", letterSpacing:2, textTransform:"uppercase" }}>Datos de la empresa</h3>
+                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+                  {[
+                    {key:"nombre",   label:"Razón social *",     ph:"Nombre de la empresa"},
+                    {key:"cif",      label:"CIF/NIF *",           ph:"B12345678"},
+                    {key:"contacto", label:"Persona de contacto", ph:"Nombre y apellidos"},
+                    {key:"email",    label:"Email de contacto",   ph:"email@empresa.com"},
+                  ].map(f=>(
+                    <div key={f.key}>
+                      <label style={{ fontSize:11, fontWeight:600, color:"#64748B", display:"block", marginBottom:5 }}>{f.label}</label>
+                      <input value={datos[f.key]} onChange={e=>setDatos(p=>({...p,[f.key]:e.target.value}))}
+                        placeholder={f.ph} style={inputSt}
+                        onFocus={e=>{e.target.style.borderColor="#6366F1";e.target.style.boxShadow="0 0 0 3px rgba(99,102,241,0.15)";}}
+                        onBlur={e=>{e.target.style.borderColor="rgba(255,255,255,0.1)";e.target.style.boxShadow="none";}} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Category tabs */}
+              <div style={{ display:"flex", gap:6, marginBottom:16, overflowX:"auto", padding:"4px 0" }}>
+                {CATEGORIAS.map(cat=>{
+                  const cc=cat.preguntas.filter(p=>respuestas[p.id]?.valor!==undefined).length;
+                  const isA=catActiva===cat.id;
+                  return(
+                    <button key={cat.id} onClick={()=>setCatActiva(cat.id)} style={{
+                      padding:"12px 16px", borderRadius:12, cursor:"pointer", whiteSpace:"nowrap",
+                      border:isA?"none":"1.5px solid rgba(255,255,255,0.06)",
+                      background:isA?cat.gradient:"rgba(255,255,255,0.02)",
+                      color:isA?"#fff":"#94A3B8", fontFamily:"'DM Sans'", fontWeight:700, fontSize:12,
+                      transition:"all 0.25s", flexShrink:0, boxShadow:isA?`0 4px 20px ${cat.color}33`:"none" }}>
+                      <span style={{ marginRight:6 }}>{cat.icon}</span>
+                      {cat.nombre}
+                      <span style={{ marginLeft:8, padding:"2px 8px", borderRadius:99, fontSize:10, background:isA?"rgba(255,255,255,0.2)":"rgba(255,255,255,0.05)" }}>
+                        {cc}/{cat.preguntas.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Questions */}
+              <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:20, padding:24, border:`1.5px solid ${catActual.color}22`, marginBottom:16 }}>
+                <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:18 }}>
+                  <span style={{ width:38, height:38, display:"flex", alignItems:"center", justifyContent:"center", borderRadius:10, background:catActual.gradient, fontSize:16, color:"#fff" }}>{catActual.icon}</span>
+                  <div>
+                    <h3 style={{ margin:0, fontSize:16, fontWeight:700, color:"#F1F5F9" }}>{catActual.nombre}</h3>
+                    <p style={{ margin:"2px 0 0", fontSize:12, color:"#64748B" }}>{catActual.preguntas.length} preguntas · Responda Sí, No o N/A y adjunte la documentación</p>
+                  </div>
+                </div>
+                {catActual.preguntas.map((p,i)=>(
+                  <QuestionCard key={p.id} pregunta={p} respuesta={respuestas[p.id]}
+                    onResponder={responder} onComentario={comentar} categoria={catActual} index={i} />
+                ))}
+              </div>
+
+              {/* Navigation */}
+              <div style={{ display:"flex", gap:10, justifyContent:"space-between" }}>
+                <button disabled={catIdx===0} onClick={()=>setCatActiva(CATEGORIAS[catIdx-1].id)} style={{
+                  padding:"14px 24px", borderRadius:12, cursor:catIdx===0?"not-allowed":"pointer",
+                  border:"1.5px solid rgba(255,255,255,0.08)", background:"transparent",
+                  color:catIdx===0?"#374151":"#94A3B8", fontWeight:600, fontSize:13,
+                  fontFamily:"'DM Sans'", opacity:catIdx===0?0.4:1 }}>
+                  ← Anterior
+                </button>
+                {catIdx < CATEGORIAS.length-1 ? (
+                  <button onClick={()=>setCatActiva(CATEGORIAS[catIdx+1].id)} style={{
+                    padding:"14px 32px", borderRadius:12, cursor:"pointer", border:"none",
+                    background:catActual.gradient, color:"#fff", fontWeight:700, fontSize:13,
+                    fontFamily:"'DM Sans'", boxShadow:`0 4px 20px ${catActual.color}33` }}>
+                    Siguiente →
+                  </button>
+                ) : (
+                  <button onClick={handleSubmit} disabled={enviando} style={{
+                    padding:"14px 36px", borderRadius:12, cursor:enviando?"not-allowed":"pointer", border:"none",
+                    background:"linear-gradient(135deg, #6366F1, #8B5CF6)", color:"#fff",
+                    fontWeight:700, fontSize:14, fontFamily:"'DM Sans'",
+                    boxShadow:"0 8px 30px rgba(99,102,241,0.35)", opacity:enviando?0.7:1 }}>
+                    {enviando?"⏳ Enviando...":"✓ Enviar Evaluación"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div style={{ marginTop:24, padding:"14px 18px", borderRadius:12, background:"rgba(99,102,241,0.06)", border:"1px solid rgba(99,102,241,0.12)", fontSize:11, color:"#64748B", lineHeight:1.6 }}>
+            <strong style={{ color:"#A5B4FC" }}>ℹ Evaluación de Proveedores RSC</strong> · Calidad · Medioambiente · Ética · Igualdad · PRL
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
